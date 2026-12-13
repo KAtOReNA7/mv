@@ -84,6 +84,7 @@ def create_project(title, names):
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("x", encoding="utf-8", newline="\n") as stream:
             stream.write(content)
+    (dest / "审核" / "预演").mkdir(exist_ok=True)
     return dest / "题面" / (slug + "-MV.md")
 
 
@@ -100,7 +101,9 @@ def main():
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"已建立模板，请打开 {entry}")
-    print("把本地音源放在同级的 素材/音乐 目录中，再按 README 的开工指令制作。")
+    print("当前在第 1 阶段。题面审核冻结前禁止生成美术、试片和动作。")
+    print("把本地音源放在同级的 素材/音乐 目录并核对校时证据。详见《先出题后解题.md》。")
+    print(f'完成音乐审核后签收  python tools/gate.py "{entry.parents[1]}" 1')
 
 
 if __name__ == "__main__":
