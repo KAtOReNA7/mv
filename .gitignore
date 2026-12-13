@@ -1,0 +1,13 @@
+# 本地创作目录。题面模板保留在“新题模板”中。
+/项目/
+/projects/
+
+# 本地配置与系统缓存
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
