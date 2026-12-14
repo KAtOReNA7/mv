@@ -92,7 +92,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("title", type=clean_label, metavar="曲名")
     parser.add_argument("sections", type=clean_label, nargs="*", metavar="段名",
-                        help="按顺序写实际乐段。省略时保留一份待定分镜。")
+                        help="按实际播放顺序逐次写乐段，包括每遍主歌与副歌。省略时保留一份待定分镜。")
     args = parser.parse_args()
     try:
         entry = create_project(args.title, args.sections)
@@ -101,6 +101,7 @@ def main():
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"已建立模板，请打开 {entry}")
+    print("按实际播放顺序拆段，同旋律再现时在音乐事件表指向首次出现的段号。")
     print("当前在第 1 阶段。题面审核冻结前禁止生成美术、试片和动作。")
     print("把本地音源放在同级的 素材/音乐 目录并核对校时证据。详见《先出题后解题.md》。")
     print(f'完成音乐审核后签收  python tools/gate.py "{entry.parents[1]}" 1')

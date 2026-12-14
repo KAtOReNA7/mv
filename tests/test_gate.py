@@ -33,6 +33,8 @@ class Order(unittest.TestCase):
         self.music = self.root / "题面/素材/音乐/校时.csv"
         self.shot = self.main.with_suffix("") / "分镜_A_起.md"
         self.preview = self.root / "审核/预演/预演.html"
+        self.plan = self.main.with_suffix("") / "视觉与编排.md"
+        self.sound = self.music.parent / "音乐事件表.md"
         self.marker = self.root / "marker"
         self.command = ["run", sys.executable, "-c",
                         "import pathlib,sys;pathlib.Path(sys.argv[1]).touch()", str(self.marker)]
@@ -53,6 +55,19 @@ class Order(unittest.TestCase):
                 s = s.replace("方式〔自审 / 独立复核〕", "方式自审").replace("结论〔退回 / 待补证 / 通过〕", "结论通过")
                 s = s.replace("|  |  |  | 证据不足 |  |", "| 原题 | 位置 | 反例 | 达标 | Q01 |")
                 s = s.replace("未复测", "复测通过")
+            lines = []
+            for row in s.splitlines():
+                if row.startswith(("| A　起 |", "| B　止 |")):
+                    key = row[2]
+                    row = (row.replace("〔首现或首段号〕", "首现" if key == "A" else "A")
+                           .replace("〔第一眼记住什么〕", "看点" + key)
+                           .replace("〔计划构图编号〕", "K" + key)
+                           .replace("〔整数〕", "0")
+                           .replace("〔1至5〕", "2" if key == "A" else "5")
+                           .replace("〔本段的一个镜号〕", key + "1")
+                           .replace("〔通过或退回〕", "通过"))
+                lines.append(row)
+            s = "\n".join(lines) + "\n"
             write(path, re.sub("〔[^〕]*〕", "测试值", s))
         write(self.music, "test")
         write(self.preview, "<html>test</html>")
@@ -177,6 +192,94 @@ class Order(unittest.TestCase):
         self.assertTrue(list((self.root / "审核/签收/历史").glob("*.json")))
         write(self.preview, "altered")
         self.invoke("verify", ok=False)
+
+    def test_repeated_section_expansion(self):
+        with patch.object(new_mv, "ROOT", self.root):
+            entry = new_mv.create_project("新曲", ["前奏", "主歌", "副歌", "副歌", "桥", "尾声"])
+        for path in (entry, entry.parent / "素材/音乐/音乐事件表.md",
+                     entry.with_suffix("") / "视觉与编排.md",
+                     entry.with_suffix("") / "角色素材清单.md",
+                     entry.parents[1] / "审核/审核记录.md"):
+            self.assertIn("| C　副歌 |", gate.contents(path))
+            self.assertIn("| D　副歌 |", gate.contents(path))
+
+    def test_music_reprise_must_reference_first_occurrence(self):
+        self.fixture()
+        replace(self.sound, "| 首现 |", "| B |")
+        self.assertIn("对应首段", self.invoke("1", ok=False))
+
+    def test_reprises_need_new_focus(self):
+        self.fixture()
+        self.invoke("1")
+        replace(self.main, "看点B", "看点A")
+        self.assertIn("照搬", self.invoke("2", ok=False))
+        replace(self.main, "看点A", "并置的回忆")
+        self.invoke("2")
+
+    def test_visual_contrast_and_zero_effects(self):
+        self.fixture()
+        self.through(2)
+        template = gate.contents(self.plan)
+        for bad in ("| KA | 0 | 0 | 5 |", "| KB | 0 | 0 | 2 |", "| KB | 1 | -1 | 5 |",
+                    "| KB | 2 | 1 | 6 |"):
+            write(self.plan, template.replace("| KB | 0 | 0 | 5 |", bad))
+            self.invoke("3", ok=False)
+        write(self.plan, template)
+        self.invoke("3")
+
+    def test_missing_segment_and_contrast(self):
+        self.fixture()
+        self.through(2)
+        old = gate.contents(self.plan)
+        write(self.plan, old.replace("| B　止 | KB", "| D　止 | KB"))
+        self.assertIn("逐段", self.invoke("3", ok=False))
+        write(self.plan, old)
+        self.invoke("3")
+        replace(self.shot, "**段落对照**", "**比较**")
+        self.assertIn("段落对照", self.invoke("4", ok=False))
+
+    def test_review_needs_matching_shot_and_resolved_verdict(self):
+        self.fixture()
+        self.through(4)
+        replace(self.review, "| B1 |", "| A1 |")
+        self.assertIn("代表镜号", self.invoke("freeze", ok=False))
+        replace(self.review, "| B　止 | A1 |", "| B　止 | B1 |")
+        replace(self.review, "| 通过 |", "| 退回 |")
+        self.assertIn("整曲复看", self.invoke("freeze", ok=False))
+
+    def test_legacy_freeze_read_only_and_rechecked(self):
+        self.fixture()
+        replace(self.shot, "**段落对照**", "旧稿")
+        legacy = gate.Gate(self.root)
+        legacy.version = "2.1"
+        previous = ""
+        for stage in range(1, 6):
+            snapshot = legacy.snapshot(stage, previous)
+            write(legacy.path(stage), gate.canonical({"快照": snapshot}))
+            previous = gate.digest_file(legacy.path(stage))
+        self.assertIn("V2.1", self.invoke("verify"))
+        self.assertIn("只读", self.invoke("1", ok=False))
+        self.assertEqual(gate.digest_file(legacy.path(5)), previous)
+        write(self.preview, "changed")
+        self.assertIn("分镜设计", self.invoke("verify", ok=False))
+
+    def test_new_project_from_command_line(self):
+        argv = ["new_mv.py", "新曲", "前奏", "主歌", "副歌", "主歌", "副歌", "桥段", "副歌", "尾声"]
+        with patch.object(new_mv, "ROOT", self.root), patch.object(sys, "argv", argv):
+            with contextlib.redirect_stdout(io.StringIO()):
+                new_mv.main()
+            project = self.root / "项目/新曲"
+            entry = project / "题面/新曲-MV.md"
+            shots = list(entry.with_suffix("").glob("分镜_*.md"))
+            self.assertEqual(len(shots), 8)
+            for key in "CEG":
+                self.assertIn(f"### {key}1　", gate.contents(entry.with_suffix("") / f"分镜_{key}_副歌.md"))
+            for path in (project / "题面").rglob("*.md"):
+                gate.check_links(path, gate.contents(path), project)
+            write(entry, "创作者已填写的草稿")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                new_mv.main()
+            self.assertEqual(gate.contents(entry), "创作者已填写的草稿")
 
     def test_changed_audit_after_freeze(self):
         self.fixture()

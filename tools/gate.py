@@ -73,6 +73,34 @@ def digest_file(path):
     return h.hexdigest()
 
 
+def segment_table(text, header, width, order=None):
+    """读一张独立的逐段表。检查占位、段号、顺序和覆盖，审美判断留给看片。"""
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if line.startswith("|")
+              and line.split("|")[1].strip() == header]
+    need(len(starts) == 1, f"须有一张以「{header}」开头的逐段表")
+    block = []
+    for line in lines[starts[0]:]:
+        if not line.startswith("|"):
+            break
+        block.append(line)
+    table = list(rows("\n".join(block)))
+    need(len(table) >= 3 and len(block) == len(table)
+         and all(len(r) == width for r in table)
+         and all(re.fullmatch(r":?-{3,}:?", c) for c in table[1]),
+         f"「{header}」表须保留 {width} 列、分隔行和逐段记录")
+    data = {}
+    for row in table[2:]:
+        key = row[0].split()[0] if row[0] else ""
+        need(re.fullmatch("[A-Z]+", key) and key not in data, f"「{header}」表段号错误或重复 {key}")
+        for value in row:
+            filled(value, f"「{header}」表 {key} 段")
+        data[key] = row
+    if order is not None:
+        need(list(data) == list(order), f"「{header}」表须按音乐表逐段填写，核对段号及顺序")
+    return data
+
+
 class Gate:
     def __init__(self, project):
         self.root = Path(project).resolve()
@@ -86,6 +114,7 @@ class Gate:
         self.review = contents(self.audit / "审核记录.md")
         self.main = contents(self.entry)
         self.files = {}
+        self.version = "2.2"
 
     def file(self, p):
         need(p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(self.root)
@@ -149,19 +178,67 @@ class Gate:
             record["记录" + str(i)] = fingerprint(section.encode("utf-8"))
         record["整包镜数"] = count
 
+    def section_design(self, stage):
+        if stage == 1:
+            music = contents(self.brief / "素材/音乐/音乐事件表.md")
+            self.reprises = {}
+            for key, row in segment_table(music, "段号及名称", 8).items():
+                origin = row[6]
+                need(origin == "首现" or self.reprises.get(origin) == origin,
+                     f"{key} 段对应首段须填「首现」或此前首次出现的段号")
+                self.reprises[key] = key if origin == "首现" else origin
+        elif stage == 2:
+            text = heading(self.main, "1")
+            for field in ("线索与留白", "第一眼与反转"):
+                found = re.findall(r"(?m)^\*\*" + field + r"\*\*[ \t　]*(.*)$", text)
+                need(len(found) == 1, f"补齐导演总览的{field}")
+                filled(found[0], field)
+            plans = segment_table(text, "段号", 7, self.reprises)
+            seen = set()
+            for key, row in plans.items():
+                concept = (self.reprises[key], *row[2:5])
+                need(concept not in seen, f"{key} 段照搬了同乐句的看点、场景和对照，重新编排")
+                seen.add(concept)
+        elif stage == 3:
+            visuals = contents(self.common / "视觉与编排.md")
+            assets = contents(self.common / "角色素材清单.md")
+            plan = segment_table(visuals, "用量段号", 8, self.reprises)
+            segment_table(assets, "用料段号", 5, self.reprises)
+            seen = set()
+            for key, row in plan.items():
+                need(all(re.fullmatch(r"[0-9]+", s) for s in row[2:4])
+                     and re.fullmatch("[1-5]", row[4]), f"{key} 段用量填非负整数，力度填 1 至 5")
+                signature = (self.reprises[key], row[1].casefold())
+                need(signature not in seen, f"{key} 段与同乐句共用主构图，短回环以外须另设代表画面")
+                seen.add(signature)
+            need(len(plan) == 1 or len({row[4] for row in plan.values()}) > 1,
+                 "整曲视觉力度拉平，先复听并重排峰谷")
+        elif stage == 4:
+            need(set(self.reprises) == set(self.shot_groups), "音乐表与实际分镜段号不一致")
+        else:
+            table = segment_table(heading(self.review, "6"), "复看段号", 6, self.reprises)
+            for key, row in table.items():
+                need(row[1] in self.shot_groups[key], f"{key} 段代表镜号不存在或不属于本段")
+                need(row[5] == "通过", f"{key} 段整曲复看尚未通过")
+
     def scenes(self):
         shots = sorted(self.common.glob("分镜_*.md"))
         need(shots, "缺少逐段分镜")
         listed = set(re.findall(r"(分镜_[^/\n)]+\.md)\)", self.main))
         need(listed == {p.name for p in shots}, "主文件的分镜索引与实际分镜文件不一致")
         checked = set()
+        self.shot_groups = {}
         seen = set()
         for path in shots:
             key = path.stem.split("_")[1]
             need(re.fullmatch("[A-Z]+", key) and key not in seen, f"段号重复或不符合模板 {path.name}")
             seen.add(key)
             s = contents(path)
-            for field in ("入场状态", "离场状态", "听觉转折", "段落定位"):
+            self.shot_groups[key] = set()
+            fields = ["入场状态", "离场状态", "听觉转折", "段落定位"]
+            if self.version == "2.2":
+                fields.extend(["段落对照", "力度变化"])
+            for field in fields:
                 values = re.findall(r"(?m)^- \*\*" + field + r"\*\*[ \t　]*(.*)$", s)
                 need(len(values) == 1, f"{path.name} 缺少或重复 {field}")
                 filled(values[0], path.name + " " + field)
@@ -170,6 +247,7 @@ class Gate:
             for n, (sid, block) in enumerate(zip(blocks[1::2], blocks[2::2]), 1):
                 need(sid == f"{key}{n}" and sid not in checked, f"核对镜号 {sid} 与顺序")
                 checked.add(sid)
+                self.shot_groups[key].add(sid)
                 for field in ("歌词", "排版", "画面元素", "人物立绘用法", "卡点与动机"):
                     m = re.findall(r"(?m)^- \*\*" + field + r"\*\*[ \t　]*(.*)$", block)
                     need(len(m) == 1, f"{sid} 缺少或重复 {field}")
@@ -177,7 +255,7 @@ class Gate:
         return sorted(seen), len(checked)
 
     def snapshot(self, stage, previous):
-        record = {"规则": "2.1", "阶段": LABELS[stage], "前置签收": previous,
+        record = {"规则": self.version, "阶段": LABELS[stage], "前置签收": previous,
                   "审核": self.evidence(stage)}
         paths = []
         if stage == 1:
@@ -227,6 +305,8 @@ class Gate:
                  re.search(r"结论[　 ]*通过", head), "注明自审或独立复核并填写整包结论")
             record["审核抬头"] = head.strip()
             paths.append(self.audit / "审核记录.md")
+        if self.version == "2.2":
+            self.section_design(stage)
         record["文件"] = {p.relative_to(self.root).as_posix(): self.file(p) for p in paths}
         return record
 
@@ -234,6 +314,14 @@ class Gate:
         return self.store / (f"阶段{index}.json" if index < 5 else "题面冻结.json")
 
     def advance(self, index, write=False):
+        # 只读核验已冻结的旧项目，仍逐项复算五份快照。新签收不允许降级。
+        self.version = "2.2"
+        if self.path(5).exists() and (write or index == 5):
+            frozen = json.loads(contents(self.path(5)))["快照"]["规则"]
+            need(frozen in ("2.1", "2.2"), "无法识别冻结版本")
+            need(not write or frozen == self.version,
+                 "V2.1 冻结记录只读。若要重做题面，在新副本按 V2.2 补齐并从音乐阶段重新签收。")
+            self.version = frozen
         previous = ""
         for i in range(1, index + 1):
             p = self.path(i)
@@ -259,7 +347,7 @@ class Gate:
                  f"{LABELS[i]} 的输入或审核已变化。从这里开始重审，再重签后续阶段。")
             previous = digest_file(p)
         if index == 5:
-            print("题面已冻结，允许进入第 5 阶段。冻结摘要 " + digest_file(self.path(5)))
+            print(f"V{self.version} 题面已冻结，允许进入第 5 阶段。冻结摘要 " + digest_file(self.path(5)))
         elif write:
             print("仍在出题。不得生成美术或动作素材。")
 
