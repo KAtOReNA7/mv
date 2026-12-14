@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "batch": "C26-X",
+  "scale": "2.0",
+  "scale_sha256": "360c9b09831f42090d0f352eeff966f9d809375c81d0b21a09f365c1204609f9",
+  "condition": "分窗 20s+0.5s / 原速听辨 / 192px 1Hz / 384px 3Hz 复看",
+  "criteria": [
+    "A5",
+    "A8",
+    "A9",
+    "C6",
+    "C7",
+    "C8",
+    "D3",
+    "D6",
+    "D7",
+    "D8",
+    "H5",
+    "H8"
+  ],
+  "films": {
+    "A1": {
+      "name": "Ado《うっせぇわ》",
+      "group": "训练",
+      "source": "https://www.nicovideo.jp/watch/sm37761910",
+      "duration": 202.8263,
+      "width": 1280,
+      "height": 720,
+      "sha256": "f18afc65e39209531f927316f80f1863f50b2774055dee7235feb400e325eb5f"
+    },
+    "M2": {
+      "name": "ピノキオピー feat.初音ミク《神っぽいな》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV1iP4y1Y7NE/",
+      "duration": 204.0747,
+      "width": 1280,
+      "height": 720,
+      "sha256": "e9d8c94c7c3da58042cc43a443c06d3d7531d6a7e97b3f4602bd241c553e8c3b"
+    },
+    "S1": {
+      "name": "yama《春を告げる》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV1wt421T7VP/",
+      "duration": 196.1157,
+      "width": 1280,
+      "height": 720,
+      "sha256": "24c5be740f5e97cf7a75eb4aa91781a72bc041464ace80bd32db511a7acaa185"
+    },
+    "N1": {
+      "name": "なとり《Overdose》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV13W4y157kf/",
+      "duration": 193.1947,
+      "width": 1280,
+      "height": 720,
+      "sha256": "b8c8c8acee64d8c83455a80c12afb0cee55a8d4d6b05afc017774c6d93cc0c9e"
+    }
+  }
+}
