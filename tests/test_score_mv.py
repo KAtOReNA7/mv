@@ -1,5 +1,6 @@
 """只用合成判定检查刻度、门槛与核算，不代表任何作品的实际观感。"""
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import tempfile
 import unittest
 
 from tools import score_mv as mv
+from tools import revisit_mv as revisit
 
 
 def fixture(n=6, judge="甲"):
@@ -214,6 +216,99 @@ class Scale(unittest.TestCase):
             self.assertEqual(mv.main(["trace", dest, "--seconds", "190"]), 0)
             self.assertEqual(mv.main(["show", "d8"]), 0)
             self.assertEqual(mv.main(["show", "K11"]), 1)
+
+
+class Revisit(unittest.TestCase):
+    def test_same_line_different_selections(self):
+        a, b = fixture(8), fixture(5, "乙")
+        a["项目"]["D"]["逐档"]["D6"] = "00:14 与 01:14 只看反复一"
+        b["项目"]["D"]["反证"] = "00:31 与 01:31 只看反复二"
+        a["返工"] = "无"
+        note = revisit.report([a, b], 190)
+        for phrase in ("只看反复一", "只看反复二", "D 已证实相差至少两档", "返工性质不同",
+                       "D5 见第二节", "D6 见第二节", "下句才发生的变化"):
+            self.assertIn(phrase, note)
+        self.assertEqual(note.count("只看反复一"), 1)
+        self.assertNotIn("均分", note)
+
+    def test_partial_seats_cannot_be_averaged(self):
+        a = fixture(7)
+        a["观看"] = "分窗"
+        b = {**fixture(9, "乙"), "观看": "分窗"}
+        for key, row in a["项目"].items():
+            row.update({"止步": "待核", "反证": "00:07 缺连续观看"})
+        note = revisit.report([a, b], 190)
+        self.assertIn("D8 待核", note)
+        self.assertIn("未触发强制复议", note)
+        self.assertIn("分窗诊断", note)
+        self.assertNotIn("已证实相差至少两档", note)
+        self.assertNotIn("最终分", note)
+        self.assertNotIn("跨过 80", note)
+
+    def test_full_score_observations_even_when_raters_agree(self):
+        a, b = fixture(10), fixture(10, "乙")
+        a["项目"]["C"]["逐档"]["C10"] = "00:21.10–00:31.30 一段前后"
+        b["项目"]["C"]["逐档"]["C10"] = "00:28 蓄力与 01:33 的余味"
+        note = revisit.report([a, b])
+        self.assertEqual(note.count("仅识别到一个起止区间"), 1)
+        for prompt in revisit.ASK.values():
+            self.assertIn(prompt, note)
+        self.assertIn("蓄力与 01:33", note)
+        self.assertIn("普通 · 本片", note)
+        self.assertIn("困难 · 本片", note)
+        self.assertIn("反证或待核", note)
+        self.assertEqual(mv.review(a)["最终分"], 100)
+
+    def test_cutoff_and_zero(self):
+        self.assertIn("跨过 90 分界", revisit.report([fixture(8), fixture(9, "乙")]))
+        note = revisit.report([fixture(0), fixture(2, "乙")])
+        self.assertIn("A1　", note)
+        self.assertNotIn("A0　", note)
+        self.assertIn("未到", note)
+
+    def test_unreached_and_real_stop(self):
+        card = fixture(4)
+        self.assertEqual(revisit.passage(card, "D4")[0], "过")
+        self.assertEqual(revisit.passage(card, "D5")[0], "未过")
+        self.assertEqual(revisit.passage(card, "D6"), ("未到", ""))
+        card["项目"]["D"].update({"止步": "待核", "反证": "00:25 还需另一段"})
+        self.assertEqual(revisit.passage(card, "D5")[0], "待核")
+        self.assertEqual(revisit.passage(card, "D6"), ("未到", ""))
+
+    def test_cannot_merge_or_fabricate(self):
+        other = fixture(6, "乙")
+        for cards in ([fixture()], [fixture(), fixture()],
+                      [fixture(), {**other, "片版": "2"}],
+                      [fixture(), {**other, "隔离": "知情"}]):
+            with self.assertRaises(ValueError):
+                revisit.report(cards)
+        with self.assertRaises(ValueError):
+            revisit.report([fixture(), other], 20)
+        other["项目"]["A"]["逐档"]["A1"] = ""
+        with self.assertRaises(ValueError):
+            revisit.report([fixture(), other])
+
+    def test_cli_protects_originals_and_plain_text(self):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            folder = Path(d)
+            a, b = folder / "a.json", folder / "b.json"
+            doc = folder / "核验" / "复议.md"
+            data = fixture(9)
+            data["项目"]["D"]["逐档"]["D6"] = "00:10 <img> ![字](file:///x)\n# 越界"
+            a.write_text(json.dumps(data), encoding="utf-8-sig")
+            b.write_text(json.dumps(fixture(8, "乙")), encoding="utf8")
+            raw = a.read_bytes()
+            args = list(map(str, (a, b, "--seconds", 190, "--out", doc)))
+            self.assertEqual(revisit.main(args), 0)
+            body = doc.read_text(encoding="utf-8")
+            self.assertIn(hashlib.sha256(raw).hexdigest(), body)
+            for bad in ["<img>", "![字]", "\n# 越界"]:
+                self.assertNotIn(bad, body)
+            self.assertEqual(revisit.main(args), 1)
+            self.assertEqual(revisit.main(args[:-1] + [str(a)]), 1)
+            self.assertEqual(a.read_bytes(), raw)
+            self.assertEqual(doc.read_text(encoding="utf-8"), body)
 
 
 if __name__ == "__main__":
