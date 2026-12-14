@@ -18,7 +18,7 @@
 
 ## 实战案例　《今天也大吉》
 
-[读 Ado《ラッキー・ブルート》的出题与解题复盘](cases/lb-01/)　·　[下载离线案例](https://github.com/KAtOReNA7/mv/releases/download/lb-01-case-v1.0/LB-01-Case.zip)
+[读 Ado《ラッキー・ブルート》的出题与解题复盘](cases/lb-01/)　·　[按时间码看片](cases/lb-01/看片对照.md)　·　[下载离线案例](https://github.com/KAtOReNA7/mv/releases/download/lb-01-case-v1.0/LB-01-Case.zip)
 
 两次副歌各留下一张日历。到高潮，撤去任意一张，画面里的「唱」就写不成了。解压后打开 `index.html`，可在 9 段无声实片上逐帧找动作，翻阅全曲 106 镜，或亲手拆开这一个字。新项目请从空白模板开始，案例用来复查方法。
 

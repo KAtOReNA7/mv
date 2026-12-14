@@ -1,6 +1,6 @@
 # 今天也大吉　｜　Ado《ラッキー・ブルート》
 
-[下载离线案例](https://github.com/KAtOReNA7/mv/releases/download/lb-01-case-v1.0/LB-01-Case.zip)　·　[制作工作流](https://github.com/KAtOReNA7/mv)　·　[题面审核标准](https://github.com/KAtOReNA7/mv/blob/main/题面质量审核标准.md)
+[九处声画对照与返修手记](看片对照.md)　·　[下载离线案例](https://github.com/KAtOReNA7/mv/releases/download/lb-01-case-v1.0/LB-01-Case.zip)　·　[制作工作流](https://github.com/KAtOReNA7/mv)　·　[题面审核标准](https://github.com/KAtOReNA7/mv/blob/main/题面质量审核标准.md)
 
 屋顶上有一本每天自己翻页的巨型日历。报喜员凪一睁眼，嘴已经替她笑了。留意那条黑纸右端的两个缺齿。
 
