@@ -131,6 +131,75 @@ class Scale(unittest.TestCase):
         self.assertEqual(report["最终分"], 79)
         self.assertEqual(len(report["提示"]), 2)
 
+    def test_trace_keeps_unknown_separate_from_zero(self):
+        card = fixture(6)
+        card["项目"]["A"] = fixture(0)["项目"]["A"]
+        row = card["项目"]["D"] = fixture(8)["项目"]["D"]
+        row.update({"止步": "待核", "反证": "01:33 未能在同尺寸对照强段", "参照": {}})
+        result = mv.trace(card, 190)
+        self.assertEqual(result["分项核对"]["A"]["已定档"], 0)
+        self.assertEqual(result["分项核对"]["D"]["连续通过至"], "D8")
+        self.assertEqual(result["待核"], ["D9"])
+        self.assertNotIn("最终分", result)
+        self.assertNotIn("已定档", result["分项核对"]["D"])
+        with self.assertRaises(ValueError):
+            mv.review(card)
+        row["逐档"]["D9"] = "00:03 未提供实际参照"
+        with self.assertRaises(ValueError):
+            mv.trace(card)
+
+    def test_trace_stops_at_first_unknown(self):
+        card = fixture(0)
+        row = card["项目"]["C"]
+        row.update({"止步": "待核", "反证": "00:02 不能确认实际感受"})
+        card["返工"] = "待核"
+        self.assertIsNone(mv.trace(card)["分项核对"]["C"]["连续通过至"])
+        self.assertEqual(mv.trace(card)["待核"], ["C1", "返工"])
+        row["逐档"]["C2"] = "00:08 跳级"
+        with self.assertRaises(ValueError):
+            mv.trace(card)
+        row["逐档"]["C2"] = ""
+        row["反证"] = "未写具体时刻"
+        with self.assertRaises(ValueError):
+            mv.trace(card)
+
+    def test_trace_duration_only_bounds_target(self):
+        card = fixture(8)
+        card["项目"]["G"]["参照"]["困难"]["参照片"] = "09:00 较长参照"
+        self.assertEqual(mv.trace(card, 190)["待核"], [])
+        for duration in (189, True, float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                mv.trace(card, duration)
+        card["项目"]["G"]["参照"]["困难"]["本片"] = "06:40 本片时间错了"
+        with self.assertRaises(ValueError):
+            mv.trace(card, 190)
+        card = fixture(5)
+        card["项目"]["F"]["逐档"]["F4"] = "06:41 超过时长"
+        with self.assertRaises(ValueError):
+            mv.trace(card, 190)
+        card = fixture()
+        card["放映"] = "未核"
+        with self.assertRaises(ValueError):
+            mv.trace(card)
+
+    def test_compare_unknowns_is_not_a_score(self):
+        a, b = fixture(5), fixture(8, "乙")
+        for key in "ABCDEFGHIJ":
+            a["项目"][key].update({"止步": "待核", "反证": "00:35 尚缺实时阅读"})
+        item = mv.compare_traces([a, b], 190)
+        self.assertFalse(item["须复议"])
+        self.assertNotIn("均分", item)
+        self.assertEqual(item["分项并列"]["C"]["甲"], {"连续通过至": "C5", "待核": "C6"})
+        self.assertEqual(item["分项并列"]["C"]["乙"], {"已定档": 8})
+        self.assertEqual(mv.compare_traces([a]), mv.trace(a))
+        b["项目"]["D"] = fixture(3)["项目"]["D"]
+        b.update({"返工": "无", "返工理由": "01:12 不需改动"})
+        self.assertEqual(mv.compare_traces([a, b])["须复议"],
+                         ["D 已证实相差至少两档", "返工性质不同"])
+        for key, value in (("隔离", "知情"), ("片版", "2"), ("观看", "分窗"), ("评委", "甲")):
+            with self.assertRaises(ValueError):
+                mv.compare_traces([a, {**b, key: value}])
+
     def test_cli(self):
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
@@ -142,6 +211,7 @@ class Scale(unittest.TestCase):
             self.assertEqual(mv.main(["new", dest]), 1)
             self.assertEqual(Path(dest).read_text(encoding="utf-8-sig"), contents)
             self.assertEqual(mv.main(["check", dest]), 0)
+            self.assertEqual(mv.main(["trace", dest, "--seconds", "190"]), 0)
             self.assertEqual(mv.main(["show", "d8"]), 0)
             self.assertEqual(mv.main(["show", "K11"]), 1)
 

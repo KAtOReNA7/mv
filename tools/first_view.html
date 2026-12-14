@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>匿名放映 · 首看记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#121417;color:#f8f6f0;font:16px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif;color-scheme:dark}
+main{width:min(100% - 40px,680px);margin:clamp(36px,12vh,128px) auto 55px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.35;margin:12px 0 16px}
+b{color:#ff8b70;letter-spacing:.08em}
+p{color:#c4c6cc;margin:12px 0 22px}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;background:#ff8062;color:#191310;padding:10px 19px;border:0;border-radius:4px;font-weight:600}
+button:hover{background:#ffa18b}
+button:disabled{opacity:.5;cursor:default}
+.mild{font-weight:400;color:#d7d8df;background:#282c33}
+.mild:hover{background:#333942}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #f79581;outline-offset:4px}
+[hidden]{display:none!important}
+.line{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+#stage{background:#060607;position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+video{width:100%;height:calc(100% - 68px);min-height:0;object-fit:contain;display:block}
+.controls{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px}
+.controls button{font-size:14px;padding:7px 13px}
+#feedback{margin-top:34px}
+#marks,#loadState,#played{font-size:14px;color:#a9adb7}
+#played{margin:15px 0}
+label{display:block;font-size:15px;margin:24px 0 8px}
+textarea{padding:11px 12px;display:block;width:100%;border:1px solid #49505b;border-radius:4px;background:#1c2026;min-height:90px;resize:vertical}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#ff8062}
+#finish{margin:20px 0}
+#loadState{min-height:45px}
+#alert{color:#ffb5a7}
+</style>
+</head>
+<body>
+<main id="intro">
+<b>匿名放映</b>
+<h1>先看完，再记录。</h1>
+<p>这是一支由 AI 参与制作的日系插画 MV。请先确认能听到设备声音。正常速度看一遍，片尾再写下自己的感受。</p>
+<p>看片时如想记住某一刻，可以按空格或点“记下此刻”，播放不会中断。无需特意找标记点。</p>
+<p id="loadState" role="status">正在准备本地影片…</p>
+<div class="line"><button id="start" disabled>开始放映</button><button class="mild" id="choose">选择本机文件</button><input type="file" id="pick" accept="video/*" hidden></div>
+<p>仅在本机保存。离开页面前请导出记录。</p>
+</main>
+<section id="stage" hidden aria-label="匿名放映">
+<video id="movie" playsinline disablepictureinpicture preload="metadata"></video>
+<div class="controls"><button id="tag" class="mild">记下此刻</button><button id="pause" class="mild">暂停</button><button id="stop" class="mild">结束观看</button></div>
+</section>
+<main id="feedback" hidden>
+<b>首看记录</b>
+<h1>最先想起什么？</h1>
+<p>只写亲眼看到、亲耳听到的内容。没有、记不清或拿不准都可以如实写。此页没有参考答案。</p>
+<div id="played"></div>
+<p id="marks"></p>
+<form id="form" autocomplete="off">
+<label for="memory">闭眼后最先浮现的画面或声音是什么？</label><textarea id="memory" required maxlength="2500"></textarea>
+<label for="meaning">你感受到了什么？哪些地方让你这样想？</label><textarea id="meaning" required maxlength="2500"></textarea>
+<label for="arc">哪一刻最强，哪一刻最静？可以用动作、声音或大致位置描述。</label><textarea id="arc" required maxlength="2500"></textarea>
+<label for="attention">注意力如何变化？有没看清、误解、预判到或开始等待变化的地方吗？</label><textarea id="attention" required maxlength="2500"></textarea>
+<label for="limits">声音、环境或设备对观看有什么影响？以前接触过这部成片或它的制作资料吗？</label><textarea id="limits" required maxlength="2500"></textarea>
+<label><input id="seen" type="checkbox"> 我从头到尾看到了画面并听到声音</label>
+<label><input id="fresh" type="checkbox"> 我之前没看过成片，也没接触过制作说明或评价</label>
+<p id="alert" role="status"></p>
+<button id="finish">封存并下载记录</button>
+</form>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),v=$("movie"),fields=["memory","meaning","arc","attention","limits"];
+let phase="intro",started=0,src="",sealed=null,data=null;
+const round=x=>Math.round(x*1000)/1000;
+const mt=x=>String(Math.floor(x/60)).padStart(2,"0")+":"+String(Math.floor(x%60)).padStart(2,"0");
+function event(name){
+ if(phase!=="watch")return;
+ data.events.push({event:name,at:round(v.currentTime),elapsed:round((performance.now()-started)/1000)});
+}
+function geometry(){
+ const box=v.getBoundingClientRect(),scale=Math.min(box.width/v.videoWidth,box.height/v.videoHeight);
+ return [Math.round(scale*v.videoWidth),Math.round(scale*v.videoHeight)];
+}
+function failure(){
+ if(phase==="watch"){event("读取失败");finish(false);return}
+ if(phase==="intro"){$("start").disabled=true;$("loadState").textContent="尚未加载到影片。可选择组织者提供的匿名带声文件。"}
+}
+v.onloadedmetadata=()=>{
+ if(!Number.isFinite(v.duration)||v.duration<=0||!v.videoWidth){failure();return}
+ $("start").disabled=false;$("loadState").textContent="影片已就绪　"+mt(v.duration)+"　·　"+v.videoWidth+" × "+v.videoHeight;
+};
+v.onerror=failure;
+v.src="film.mp4";
+$("choose").onclick=()=>$("pick").click();
+$("pick").onchange=e=>{
+ const file=e.target.files[0];if(!file||phase!=="intro")return;
+ if(src)URL.revokeObjectURL(src);src=URL.createObjectURL(file);$("start").disabled=true;
+ v.src=src;v.load();e.target.value="";
+};
+$("start").onclick=async()=>{
+ if(phase!=="intro")return;
+ $("intro").hidden=true;$("stage").hidden=false;v.playbackRate=1;v.muted=false;
+ data={format:1,started:new Date().toISOString(),file:src?"临时选片":"放映目录匿名片",duration:round(v.duration),
+       sourceSize:[v.videoWidth,v.videoHeight],screen:geometry(),marks:[],events:[]};
+ phase="watch";started=performance.now();
+ try{await v.play()}catch(e){if(phase==="watch")failure()}
+};
+function tag(){
+ if(phase!=="watch"||v.paused)return;
+ data.marks.push(round(v.currentTime));$("tag").textContent="已记 "+data.marks.length;
+ setTimeout(()=>{$("tag").textContent="记下此刻"},850);
+}
+$("tag").onclick=tag;
+document.addEventListener("keydown",e=>{
+ if(phase==="watch"&&e.code==="Space"){e.preventDefault();if(!e.repeat)tag()}
+});
+$("pause").onclick=()=>{if(v.paused)v.play().catch(failure);else v.pause()};
+$("stop").onclick=()=>finish(false);
+v.onpause=()=>{if(!v.ended)event("暂停");$("pause").textContent="继续"};
+v.onplaying=()=>{$("pause").textContent="暂停"};
+v.onseeking=()=>event("跳转");
+v.onratechange=()=>{if(v.playbackRate!==1)event("变速")};
+v.onvolumechange=()=>{if(v.muted||v.volume===0)event("播放器静音")};
+v.onwaiting=()=>{if(v.currentTime>.01)event("等待")};
+v.onended=()=>finish(true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)event("离开页面")});
+window.addEventListener("resize",()=>{if(phase==="watch")data.screen=geometry().map((n,i)=>Math.min(n,data.screen[i]))});
+function finish(end){
+ if(phase!=="watch")return;
+ phase="form";
+ const q=v.getVideoPlaybackQuality?.();
+ data.elapsed=round((performance.now()-started)/1000);
+ data.range=Array.from({length:v.played.length},(_,i)=>[round(v.played.start(i)),round(v.played.end(i))]);
+ data.ended=end&&v.ended;
+ data.dropped=q?.droppedVideoFrames??null;data.total=q?.totalVideoFrames??null;
+ data.technical=data.ended&&data.range.length===1&&data.range[0][0]<.05&&Math.abs(data.duration-data.range[0][1])<.15&&
+  !data.events.length&&data.elapsed>=data.duration-.25?"单次播放至片尾":"有中断或条件待查";
+ v.pause();$("stage").hidden=true;$("feedback").hidden=false;
+ $("played").textContent=data.technical+"　·　"+data.screen.join(" × ")+"　·　播放 "+mt(data.elapsed);
+ $("marks").textContent=data.marks.length?"你记下的时刻　"+data.marks.map(mt).join("　"):"没有手动标记";
+ $("memory").focus({preventScroll:true});scrollTo(0,0);
+}
+$("form").onsubmit=e=>{
+ e.preventDefault();
+ if(!sealed){
+  if(phase!=="form")return;
+  if(fields.some(f=>!$(f).value.trim())){$("alert").textContent="记录为空时可直接写没有或不确定。";return}
+  data.original=Object.fromEntries(fields.map(f=>[f,$(f).value.trim()]));
+  data.seen=$("seen").checked;data.fresh=$("fresh").checked;
+  data.finished=new Date().toISOString();
+  sealed=JSON.stringify(data,null,2);
+  for(const el of document.querySelectorAll("#form textarea,#form input"))el.disabled=true;
+  phase="sealed";$("finish").textContent="重新下载同一份记录";
+  $("alert").textContent="本次原文已锁定。请保存记录，关闭后页面不会找回原文。";
+ }
+ const url=URL.createObjectURL(new Blob([sealed],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="首看-"+data.finished.replace(/[:.]/g,"-")+".json";
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+</script>
+</body>
+</html>
