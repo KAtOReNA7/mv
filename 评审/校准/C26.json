@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "batch": "C26",
+  "scale": "2.0",
+  "scale_sha256": "360c9b09831f42090d0f352eeff966f9d809375c81d0b21a09f365c1204609f9",
+  "condition": "分窗 20s+0.5s / 原速听辨 / 192px 1Hz / 384px 3Hz 复看",
+  "criteria": [
+    "A5",
+    "B4",
+    "C6",
+    "D3",
+    "E5",
+    "F5",
+    "G5",
+    "H5",
+    "I5",
+    "J5"
+  ],
+  "films": {
+    "A1": {
+      "name": "Ado《うっせぇわ》",
+      "group": "训练",
+      "source": "https://www.nicovideo.jp/watch/sm37761910",
+      "duration": 202.8263,
+      "width": 1280,
+      "height": 720,
+      "sha256": "f18afc65e39209531f927316f80f1863f50b2774055dee7235feb400e325eb5f"
+    },
+    "M1": {
+      "name": "DECO*27 feat.初音ミク《乙女解剖》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV1Vt411H7j8/",
+      "duration": 229.4003,
+      "width": 1280,
+      "height": 720,
+      "sha256": "2f442e4cef12573462ca2dc9c303f3980402d8eae65e19ecf3488ed6198ad0f8"
+    },
+    "S1": {
+      "name": "yama《春を告げる》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV1wt421T7VP/",
+      "duration": 196.1157,
+      "width": 1280,
+      "height": 720,
+      "sha256": "24c5be740f5e97cf7a75eb4aa91781a72bc041464ace80bd32db511a7acaa185"
+    },
+    "N1": {
+      "name": "なとり《Overdose》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV13W4y157kf/",
+      "duration": 193.1947,
+      "width": 1280,
+      "height": 720,
+      "sha256": "b8c8c8acee64d8c83455a80c12afb0cee55a8d4d6b05afc017774c6d93cc0c9e"
+    },
+    "M2": {
+      "name": "ピノキオピー feat.初音ミク《神っぽいな》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV1iP4y1Y7NE/",
+      "duration": 204.0747,
+      "width": 1280,
+      "height": 720,
+      "sha256": "e9d8c94c7c3da58042cc43a443c06d3d7531d6a7e97b3f4602bd241c553e8c3b"
+    },
+    "S2": {
+      "name": "yama《a.m.3:21》",
+      "group": "训练",
+      "source": "https://www.bilibili.com/video/BV1Br42157kH/",
+      "duration": 205.696,
+      "width": 1280,
+      "height": 720,
+      "sha256": "016242685ae6afcef2aea4d568113569c8622108e2732d37893eb8aade20c303"
+    },
+    "A2": {
+      "name": "Ado《ギラギラ》",
+      "group": "训练",
+      "source": "https://www.nicovideo.jp/watch/sm38325925",
+      "duration": 276.6097,
+      "width": 1280,
+      "height": 720,
+      "sha256": "2be2f25a6046bdb15654e3c71714d0dd0dc135e76a4dda0131a829442cb6659e"
+    },
+    "Y0": {
+      "name": "YOASOBI《ハルカ》",
+      "group": "训练",
+      "source": "https://www.nicovideo.jp/watch/sm37980006",
+      "duration": 244.4373,
+      "width": 1280,
+      "height": 720,
+      "sha256": "13e699afa99f0ede5428c318e344093091b34e18d41a185e1aac74062af53ebb"
+    },
+    "Y2": {
+      "name": "YOASOBI《群青》",
+      "group": "训练",
+      "source": "https://www.nicovideo.jp/watch/sm37899257",
+      "duration": 262.208,
+      "width": 1280,
+      "height": 720,
+      "sha256": "d8d90d30427fe6c0a1e3fc856ed6ab1e5b41afe0560d9aa1f7db998a2f850afd"
+    },
+    "N2": {
+      "name": "なとり《フライデー・ナイト》",
+      "group": "训练",
+      "source": "https://www.nicovideo.jp/watch/sm42017022",
+      "duration": 175.9167,
+      "width": 960,
+      "height": 720,
+      "sha256": "2acf63a2245679b035c8fa243494dc5ee65d7a9b74bb64d031f7ecb4878c4563"
+    },
+    "S6": {
+      "name": "yama《偽顔》",
+      "group": "保留",
+      "source": "https://www.bilibili.com/video/BV1Wb421z7ry/",
+      "duration": 150.272,
+      "width": 1280,
+      "height": 720,
+      "sha256": "c98d6808c745683a3074ba0e54d6e1bceff1634e985b6fe8c364a2f98f3e70fb"
+    },
+    "A3": {
+      "name": "Ado《唱》",
+      "group": "保留",
+      "source": "https://www.nicovideo.jp/watch/sm42896186",
+      "duration": 189.4,
+      "width": 1280,
+      "height": 720,
+      "sha256": "5478a643a0d0f8b7fcd0413f92ba62c1cc242739713ff1507150192e3c98ae63"
+    },
+    "Y3": {
+      "name": "YOASOBI《アイドル》",
+      "group": "保留",
+      "source": "https://www.nicovideo.jp/watch/sm42070239",
+      "duration": 225.8333,
+      "width": 1280,
+      "height": 720,
+      "sha256": "b80e929d7902089c760c6a917e47e7bc099bf8d328d7bbc00114e6aaf9d67d4a"
+    },
+    "N3": {
+      "name": "なとり《絶対零度》",
+      "group": "保留",
+      "source": "https://www.nicovideo.jp/watch/sm43696979",
+      "duration": 198.49,
+      "width": 1280,
+      "height": 720,
+      "sha256": "a5bac508d8bbdaf5d80fb24db3716f4e822b358d25a893fd0df86c4226182ed3"
+    },
+    "M3": {
+      "name": "ハチ feat.初音ミク《砂の惑星》",
+      "group": "保留",
+      "source": "https://www.nicovideo.jp/watch/sm31606995",
+      "duration": 239.104,
+      "width": 1280,
+      "height": 720,
+      "sha256": "f60a74c95977289d6db5e6c419d9301e2fd7424b8499798abb7e3ac5ac0cd0be"
+    }
+  }
+}
