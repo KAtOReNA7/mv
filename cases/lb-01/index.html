@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今天也大吉 · 分镜复盘 ｜ ラッキー・ブルート</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="case.css">
+<script defer src="shots.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="layers/replay.js"></script>
+<script defer src="case.js"></script>
+</head>
+<body>
+<main>
+<header>
+  <h1><span data-svg="fan"></span><span lang="ja">ラッキー・ブルート</span><span class="label">分镜复盘</span></h1>
+  <a href="https://github.com/KAtOReNA7/mv/tree/main/cases/lb-01" target="_blank" rel="noopener"><span data-svg="jump"></span>读复盘</a>
+</header>
+<div class="desk">
+ <section class="inspect" aria-label="无声样片与定格">
+  <div id="picture">
+   <video id="film" muted playsinline preload="auto" poster="media/F10150.webp" aria-label="无声实片"></video>
+   <img id="still" alt="正片定格" hidden>
+   <canvas id="canvas" width="1920" height="1080" hidden aria-label="H12 合字图层"></canvas>
+   <button id="surface" aria-label="播放或暂停" tabindex="-1"></button>
+  </div>
+  <section id="transport" aria-label="片段控制">
+   <input id="seek" type="range" min="10058" max="10218" value="10150" aria-label="片段帧号">
+   <div class="buttons">
+    <button id="play" data-svg="play" aria-label="播放"></button>
+    <button id="prev" title="上一帧 · 左箭头" aria-label="上一帧"><span data-svg="back"></span>上一帧</button>
+    <i></i>
+    <button id="next" title="下一帧 · 右箭头" aria-label="下一帧">下一帧<span data-svg="next"></span></button>
+    <button id="time" title="切换时码或绝对帧号">F10150</button>
+    <button id="expand" data-svg="expand" aria-label="全屏" title="全屏 · F"></button>
+   </div>
+  </section>
+  <section id="pageTurn" hidden><button id="before">← 上一镜</button><output id="mid"></output><button id="after">下一镜 →</button></section>
+  <div class="notes">
+   <b id="slate"></b>
+   <div><h2 id="line"></h2><p id="prompt"></p><p id="answer"></p></div>
+  </div>
+  <p id="fault" role="alert" hidden></p>
+ </section>
+ <aside>
+  <h2>定位</h2>
+  <form id="jump"><input id="needle" type="text" placeholder="输入镜号，如 H12" maxlength="5" aria-label="镜号" spellcheck="false" autocomplete="off"><button>跳转</button></form>
+  <div id="warning" role="alert" hidden></div>
+  <nav id="letters" aria-label="十段分镜"></nav>
+  <nav id="tabs" aria-label="查看方式"><button id="cutsTab" aria-pressed="true">9 段实片</button><button id="shotsTab" aria-pressed="false">106 镜</button><button id="layersTab" aria-pressed="false">拆「唱」</button></nav>
+  <div id="layers" hidden>
+   <h3>H12　逐层合成</h3>
+   <p>勾选要保留的纸。要检查成字前后两帧，请回到成片。</p>
+   <label><input type="checkbox" value="P01" checked>口框 <small>P01</small></label>
+   <label><input type="checkbox" value="P06" checked>上日 · 折角 <small>P06</small></label>
+   <label><input type="checkbox" value="P07" checked>下日 · 缺角 <small>P07</small></label>
+   <button id="all">恢复三层</button>
+   <button id="return">回到成片 ↗</button>
+  </div>
+  <div id="list" aria-label="分镜列表"></div>
+ </aside>
+</div>
+<footer><strong>LB-01　今天也大吉</strong><span>原创插画 MV　／　Ado · 柊キライ</span><span>无声节选　·　60 fps</span></footer>
+</main>
+</body>
+</html>

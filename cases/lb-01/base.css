@@ -1,0 +1,24 @@
+:root{
+ --sheet:#faf3e4;--ink:#100f15;--blue:#1c40da;--hair:#b6b1aa;--night:#100f14;
+ --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
+ --jp:"Noto Sans JP","Yu Gothic","Meiryo",sans-serif;
+ --mono:Consolas,"SFMono-Regular","Liberation Mono",monospace;
+ color-scheme:light;font-family:var(--sans);color:var(--ink);background:var(--sheet);
+ text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%
+}
+*{box-sizing:border-box}
+body,figure,h1,h2,p,dl,dd{margin:0}
+[hidden]{display:none!important}
+body{-webkit-tap-highlight-color:transparent}
+button,input,select,summary{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{background:transparent;display:inline-flex;gap:.48em;align-items:center;justify-content:center;border:0;padding:0;font-weight:700;border-radius:0;line-height:1.2}
+button,summary,a{transition:color .16s ease,background .16s ease}
+button:disabled{opacity:.42}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button[aria-expanded=true],button.active,a{color:var(--blue)}
+@media(hover:hover){button:hover,summary:hover,a:hover{color:var(--blue)}}
+a{text-underline-offset:3px}
+button:active{transform:translateY(1px)}
+svg,[data-svg]{vertical-align:middle}
+svg{flex-shrink:0;display:block;width:100%;height:100%;pointer-events:none}
+span[data-svg]{display:inline-block;flex-shrink:0}
